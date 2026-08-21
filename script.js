@@ -135,11 +135,11 @@
     });
   });
 
-  // Language switch (EN default / AR translation)
+  // Language switch (FR default / AR translation)
   (() => {
     const STORAGE_KEY = 'novaLang';
     const switchEl = document.getElementById('langSwitch');
-    const originals = new Map(); // element -> original english text/attr value
+    const originals = new Map(); // element -> original french text/attr value
     const currentPage = location.pathname.split('/').pop() || 'index.html';
 
     const collectOriginals = () => {
@@ -156,7 +156,7 @@
 
     const applyLang = (lang) => {
       const isAr = lang === 'ar';
-      document.documentElement.setAttribute('lang', isAr ? 'ar' : 'en');
+      document.documentElement.setAttribute('lang', isAr ? 'ar' : 'fr');
       document.documentElement.setAttribute('dir', isAr ? 'rtl' : 'ltr');
 
       document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -199,8 +199,8 @@
       });
     }
 
-    let saved = 'en';
-    try { saved = localStorage.getItem(STORAGE_KEY) || 'en'; } catch (e) {}
+    let saved = 'fr';
+    try { saved = localStorage.getItem(STORAGE_KEY) || 'fr'; } catch (e) {}
     if (saved === 'ar') applyLang('ar');
   })();
 
@@ -496,7 +496,7 @@
       'https://res.cloudinary.com/gzeufpvy/video/upload/v1786832611/reel-3.mp4',
       'https://res.cloudinary.com/gzeufpvy/video/upload/v1786913849/reel-7.mp4',
       'https://res.cloudinary.com/gzeufpvy/video/upload/v1787262307/Ouverture.mp4',
-      
+      'https://res.cloudinary.com/gzeufpvy/video/upload/v1787349426/Localisation.mp4',
       
       // Add more here as you upload them, e.g.:
       // 'videos/reel-2.mp4',
@@ -715,6 +715,92 @@
     });
   })();
 
+  // Trusted By / Clients logo strip — single-line marquee that auto-scrolls
+  // and can also be dragged/swiped manually. Auto-scroll pauses on hover
+  // and while dragging, then resumes shortly after.
+  (() => {
+    const rail = document.getElementById('trustedRail');
+    const track = document.getElementById('trustedTrack');
+    if (!rail || !track) return;
+
+    const duration = 30; // seconds for one full loop — lower = faster
+    const direction = 1; // 1 = right→left
+    const resumeDelay = 1000; // ms of idle time after a drag before auto-scroll resumes
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Duplicate the logo set once so the strip can loop from the last
+    // logo back to the first with no visible jump.
+    Array.from(track.children).forEach(el => track.appendChild(el.cloneNode(true)));
+
+    let position = 0;
+    let dragging = false;
+    let hovering = false;
+    let paused = false;
+    let startX = 0;
+    let startPosition = 0;
+    let resumeTimer = null;
+    let lastTime = null;
+
+    const halfWidth = () => track.scrollWidth / 2;
+    const wrap = (val) => {
+      const half = halfWidth();
+      if (half <= 0) return 0;
+      let v = val % half;
+      if (v < 0) v += half;
+      return v;
+    };
+    const render = () => { track.style.transform = `translate3d(${-position}px,0,0)`; };
+
+    const tick = (time) => {
+      if (lastTime === null) lastTime = time;
+      const dt = time - lastTime;
+      lastTime = time;
+      if (!reduceMotion && !dragging && !hovering && !paused) {
+        const half = halfWidth();
+        if (half > 0 && duration > 0) {
+          const pxPerMs = half / (duration * 1000);
+          position = wrap(position + pxPerMs * dt * direction);
+          render();
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+
+    const onPointerDown = (e) => {
+      dragging = true;
+      paused = true;
+      clearTimeout(resumeTimer);
+      startX = e.clientX;
+      startPosition = position;
+      rail.classList.add('is-dragging');
+      rail.setPointerCapture?.(e.pointerId);
+    };
+    const onPointerMove = (e) => {
+      if (!dragging) return;
+      const delta = e.clientX - startX;
+      if (Math.abs(delta) > 4) e.preventDefault();
+      position = wrap(startPosition - delta);
+      render();
+    };
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      rail.classList.remove('is-dragging');
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => { paused = false; }, resumeDelay);
+    };
+
+    rail.addEventListener('pointerdown', onPointerDown);
+    rail.addEventListener('pointermove', onPointerMove, { passive: false });
+    rail.addEventListener('pointerup', endDrag);
+    rail.addEventListener('pointercancel', endDrag);
+    rail.addEventListener('pointerleave', () => { hovering = false; endDrag(); });
+    rail.addEventListener('dragstart', (e) => e.preventDefault());
+    rail.addEventListener('mouseenter', () => { hovering = true; });
+    rail.addEventListener('mouseleave', () => { hovering = false; });
+  })();
+
   // Interactive Services list (Services page — accordion-style reveal)
   (() => {
     const container = document.getElementById('servicesInteractive');
@@ -727,43 +813,43 @@
       {
         number: '01.',
         icon: '📷',
-        title: 'Photography',
-        description: 'Professional photography that captures your products, spaces and brand moments with striking clarity.',
+        title: 'Photographie',
+        description: 'Une photographie professionnelle qui capture vos produits, vos espaces et les moments forts de votre marque avec une netteté saisissante.',
         image: 'images/services/01_photography.jpg'
       },
       {
         number: '02.',
         icon: '🎨',
-        title: 'Graphic Design',
-        description: 'Creative visual designs for brands, social media, advertising and business communication.',
+        title: 'Design graphique',
+        description: 'Des designs visuels créatifs pour votre marque, vos réseaux sociaux, votre publicité et votre communication d\'entreprise.',
         image: 'images/services/02_graphic_design.jpg'
       },
       {
         number: '03.',
         icon: '📱',
-        title: 'Social Media',
-        description: 'Creative social media visuals and short-form content designed to attract attention and increase engagement.',
+        title: 'Réseaux sociaux',
+        description: 'Des visuels créatifs pour les réseaux sociaux et du contenu court conçus pour capter l\'attention et augmenter l\'engagement.',
         image: 'images/services/03_social_media.webp'
       },
       {
         number: '04.',
         icon: '🎥',
-        title: 'Videography',
-        description: 'Professional video production and filming that brings your brand story to life on screen.',
+        title: 'Vidéographie',
+        description: 'Une production vidéo et un tournage professionnels qui donnent vie à l\'histoire de votre marque à l\'écran.',
         image: 'images/services/04_videography.jpg'
       },
       {
         number: '05.',
         icon: '🖨️',
-        title: 'Printing',
-        description: 'High-quality printed materials, from business cards to large-format displays, produced with precision.',
+        title: 'Impression',
+        description: 'Des supports imprimés de haute qualité, des cartes de visite aux affichages grand format, réalisés avec précision.',
         image: 'images/services/05_printing.jpg'
       },
       {
         number: '06.',
         icon: '✨',
         title: 'Branding',
-        description: 'Distinctive brand identities, logos and visual systems that make your business memorable.',
+        description: 'Des identités de marque, des logos et des systèmes visuels distinctifs qui rendent votre entreprise mémorable.',
         image: 'images/services/06_branding.jpg'
       }
     ];
